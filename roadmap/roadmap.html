@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>C Systems Engineering Roadmap</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#111827; --text:#e5e7eb; --muted:#9ca3af; --accent:#38bdf8; --border:#334155; --code-bg:#020617; }
+    body { margin:0; font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; line-height:1.65; background:var(--bg); color:var(--text); }
+    main { max-width:980px; margin:0 auto; padding:48px 24px 80px; }
+    h1 { font-size:2.4rem; border-bottom:2px solid var(--accent); padding-bottom:.4rem; margin-bottom:1.5rem; }
+    h2 { margin-top:3rem; font-size:1.65rem; color:var(--accent); }
+    h3 { margin-top:1.5rem; color:#bfdbfe; }
+    p, li { color:var(--text); }
+    blockquote { margin:1rem 0; padding:.8rem 1rem; border-left:4px solid var(--accent); background:rgba(56,189,248,.08); color:var(--muted); }
+    code { background:var(--code-bg); padding:.15rem .35rem; border-radius:6px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+    pre { background:var(--code-bg); border:1px solid var(--border); border-radius:12px; padding:1rem; overflow-x:auto; }
+    pre code { padding:0; background:transparent; }
+    hr { border:0; border-top:1px solid var(--border); margin:2rem 0; }
+  </style>
+</head>
+<body>
+  <main>
+<h1>C Systems Engineering Roadmap</h1>
+<p>A complete roadmap from foundational C memory concepts to production-grade systems engineering and a final distributed key-value store capstone.</p>
+<hr>
+<h2>Core Philosophy</h2>
+<ul>
+<li><strong>Explicit is Better than Implicit</strong> — C exposes what other languages abstract away.</li>
+<li><strong>Fail Fast, Fail Loud</strong> — Detect faults at the source, not at deployment.</li>
+<li><strong>Resource Awareness</strong> — Every resource has a lifecycle.</li>
+<li><strong>Security First</strong> — Boundary checks and validation are mandatory.</li>
+<li><strong>Observability Everywhere</strong> — If you cannot inspect it, you cannot trust it.</li>
+<li><strong>Contracts Over Assumptions</strong> — Every module has invariants and guarantees.</li>
+</ul>
+<hr>
+<h2>Stage 1 — Memory Layout &amp; Addressing</h2>
+<h3>Concepts</h3>
+<p>Stack vs Heap, virtual memory, pointers, array decay, pointer arithmetic, alignment, padding, cache lines.</p>
+<h3>Core Theme</h3>
+<p><strong>Understand Where Data Lives</strong></p>
+<h3>Contract Mindset</h3>
+<p><strong>Lifetime Management</strong></p>
+<blockquote>
+<p>A pointer is valid only while the underlying object exists and remains properly aligned.</p>
+</blockquote>
+<h3>Memory Observation</h3>
+<p>Use AddressSanitizer:</p>
+<pre><code>-fsanitize=address</code></pre>
+<p>Detect:</p>
+<ul>
+<li>use-after-free</li>
+<li>stack overflow</li>
+<li>heap corruption</li>
+<li>out-of-bounds access</li>
+</ul>
+<h3>Observability Mindset</h3>
+<p>Inspect binaries:</p>
+<pre><code>readelf -S
+nm
+objdump -h</code></pre>
+<h3>Skills</h3>
+<ol>
+<li>Always initialize pointers.</li>
+<li>Nullify freed pointers.</li>
+<li>Validate before dereference.</li>
+<li>Understand ownership.</li>
+</ol>
+<h3>Code Reading</h3>
+<ul>
+<li><code>glibc malloc.c</code></li>
+<li>jemalloc</li>
+<li>musl allocator</li>
+</ul>
+<h3>Project</h3>
+<p>Build:</p>
+<ol>
+<li>Bump allocator</li>
+<li>Free-list allocator</li>
+<li>Arena allocator</li>
+</ol>
+<p>Measure:</p>
+<ul>
+<li>fragmentation</li>
+<li>allocation speed</li>
+<li>locality</li>
+</ul>
+<hr>
+<h2>Stage 2 — Compilation &amp; Linking Deep Dive</h2>
+<h3>Concepts</h3>
+<p>Preprocessor, compilation phases, ELF format, static vs dynamic linking, relocation, symbol visibility, ABI.</p>
+<h3>Core Theme</h3>
+<p><strong>Build Control</strong></p>
+<h3>Contract Mindset</h3>
+<p><strong>ABI Stability</strong></p>
+<blockquote>
+<p>Changing exported interfaces breaks downstream consumers.</p>
+</blockquote>
+<h3>Memory Observation</h3>
+<p>Inspect symbols:</p>
+<pre><code>nm -D
+readelf -Ws
+objdump -t</code></pre>
+<h3>Observability Mindset</h3>
+<p>Use linker scripts for layout control.</p>
+<h3>Skills</h3>
+<ol>
+<li>Compile with <code>-fPIC</code>.</li>
+<li>Build <code>.so</code> libraries.</li>
+<li>Control exported symbols.</li>
+<li>Use rpath or <code>LD_LIBRARY_PATH</code>.</li>
+</ol>
+<h3>Code Reading</h3>
+<ul>
+<li>zlib</li>
+<li>libpng</li>
+<li>OpenSSL symbol exports</li>
+</ul>
+<h3>Project</h3>
+<p>Build a runtime plugin system using:</p>
+<ul>
+<li><code>dlopen</code></li>
+<li><code>dlsym</code></li>
+<li>stable plugin ABI</li>
+</ul>
+<hr>
+<h2>Stage 3 — System Calls &amp; I/O Operations</h2>
+<h3>Concepts</h3>
+<p>File descriptors, <code>open</code>, <code>read</code>, <code>write</code>, <code>close</code>, <code>mmap</code>, <code>poll</code>, <code>epoll</code>, <code>select</code>.</p>
+<h3>Core Theme</h3>
+<p><strong>Interface with the OS</strong></p>
+<h3>Contract Mindset</h3>
+<p><strong>FD Safety</strong></p>
+<blockquote>
+<p>File descriptors are finite system resources.</p>
+</blockquote>
+<h3>Memory Observation</h3>
+<p>Use non-blocking I/O:</p>
+<pre><code>O_NONBLOCK</code></pre>
+<h3>Observability Mindset</h3>
+<p>Trace syscalls:</p>
+<pre><code>strace -f</code></pre>
+<h3>Skills</h3>
+<ol>
+<li>Handle <code>EINTR</code>.</li>
+<li>Handle partial reads and writes.</li>
+<li>Use <code>perror</code> and <code>errno</code>.</li>
+<li>Close every file descriptor.</li>
+</ol>
+<h3>Code Reading</h3>
+<ul>
+<li>BusyBox</li>
+<li>nginx event loop</li>
+</ul>
+<h3>Project</h3>
+<p>Build:</p>
+<ul>
+<li><code>cp</code> clone</li>
+<li>mmap-backed file copier</li>
+<li>random-access copier using <code>pread</code> / <code>pwrite</code></li>
+</ul>
+<p>Benchmark all approaches.</p>
+<hr>
+<h2>Stage 4 — Debugging &amp; Valgrind Mastery</h2>
+<h3>Concepts</h3>
+<p>GDB, breakpoints, watchpoints, Valgrind, sanitizers, core dumps.</p>
+<h3>Core Theme</h3>
+<p><strong>Systematic Diagnosis</strong></p>
+<h3>Contract Mindset</h3>
+<p><strong>Invariant Checking</strong></p>
+<blockquote>
+<p>Assume your code is broken until proven otherwise.</p>
+</blockquote>
+<h3>Memory Observation</h3>
+<p>Use:</p>
+<ul>
+<li>Valgrind</li>
+<li>ASan</li>
+<li>UBSan</li>
+<li>LSan</li>
+</ul>
+<h3>Observability Mindset</h3>
+<p>Enable core dumps:</p>
+<pre><code>ulimit -c unlimited</code></pre>
+<h3>Skills</h3>
+<ol>
+<li>Stack inspection.</li>
+<li>Memory inspection.</li>
+<li>Backtrace analysis.</li>
+<li>Watchpoints.</li>
+</ol>
+<h3>Code Reading</h3>
+<ul>
+<li>Valgrind internals</li>
+<li>glibc debug assertions</li>
+</ul>
+<h3>Project</h3>
+<p>Create intentionally buggy programs involving:</p>
+<ul>
+<li>leaks</li>
+<li>use-after-free</li>
+<li>overflows</li>
+<li>races</li>
+</ul>
+<p>Diagnose and fix all issues.</p>
+<hr>
+<h2>Stage 5 — Data Serialization &amp; Persistence</h2>
+<h3>Concepts</h3>
+<p>Binary formats, endianness, struct layout, WAL, checksums, versioning.</p>
+<h3>Core Theme</h3>
+<p><strong>Data Integrity</strong></p>
+<h3>Contract Mindset</h3>
+<p><strong>Format Invariants</strong></p>
+<blockquote>
+<p>Serialized data must survive version changes.</p>
+</blockquote>
+<h3>Memory Observation</h3>
+<p>Inspect:</p>
+<pre><code>sizeof()
+offsetof()</code></pre>
+<h3>Observability Mindset</h3>
+<p>Add:</p>
+<ul>
+<li>CRC32</li>
+<li>SHA256</li>
+<li>format versioning</li>
+</ul>
+<h3>Skills</h3>
+<ol>
+<li>Serialize fields individually.</li>
+<li>Use fixed-width types.</li>
+<li>Handle endian conversion.</li>
+<li>Validate checksums.</li>
+</ol>
+<h3>Code Reading</h3>
+<ul>
+<li>SQLite WAL</li>
+<li>Protobuf wire format</li>
+</ul>
+<h3>Project</h3>
+<p>Build:</p>
+<ul>
+<li>binary config format</li>
+<li>serializer / deserializer</li>
+<li>version migration support</li>
+</ul>
+<hr>
+<h2>Stage 6 — Robust Error Handling Patterns</h2>
+<h3>Concepts</h3>
+<p><code>errno</code>, result structs, propagation, panic vs recover, cleanup patterns.</p>
+<h3>Core Theme</h3>
+<p><strong>Graceful Degradation</strong></p>
+<h3>Contract Mindset</h3>
+<p><strong>Error Context</strong></p>
+<blockquote>
+<p>Errors without context are operationally useless.</p>
+</blockquote>
+<h3>Memory Observation</h3>
+<p>Use structured cleanup paths.</p>
+<h3>Observability Mindset</h3>
+<p>Centralized logging with:</p>
+<ul>
+<li>timestamps</li>
+<li>severity</li>
+<li>context</li>
+</ul>
+<h3>Skills</h3>
+<ol>
+<li>Result structs.</li>
+<li>Error propagation.</li>
+<li>Cleanup labels such as <code>goto cleanup</code>.</li>
+<li>Structured logging.</li>
+</ol>
+<h3>Code Reading</h3>
+<ul>
+<li>libuv error handling</li>
+<li>Go-style error flow adapted to C</li>
+</ul>
+<h3>Project</h3>
+<p>Build:</p>
+<ul>
+<li>error propagation framework</li>
+<li>contextual stack traces</li>
+<li>structured logger</li>
+</ul>
+<hr>
+<h2>Stage 7 — Advanced Data Structures</h2>
+<h3>Concepts</h3>
+<p>Hash tables, AVL/RB trees, bloom filters, skip lists, memory pools.</p>
+<h3>Core Theme</h3>
+<p><strong>Efficient Lookup</strong></p>
+<h3>Contract Mindset</h3>
+<p><strong>Data Structure Invariants</strong></p>
+<blockquote>
+<p>Every operation must preserve correctness guarantees.</p>
+</blockquote>
+<h3>Memory Observation</h3>
+<p>Optimize for cache locality.</p>
+<h3>Observability Mindset</h3>
+<p>Use:</p>
+<pre><code>perf</code></pre>
+<p>Measure:</p>
+<ul>
+<li>cache misses</li>
+<li>branch mispredicts</li>
+</ul>
+<h3>Skills</h3>
+<ol>
+<li>Collision handling.</li>
+<li>Rehashing.</li>
+<li>Iterator safety.</li>
+<li>Pool allocation.</li>
+</ol>
+<h3>Code Reading</h3>
+<ul>
+<li>Redis dict</li>
+<li>glibc hash tables</li>
+</ul>
+<h3>Project</h3>
+<p>Build:</p>
+<ul>
+<li>in-memory key-value store</li>
+<li>resizing hash table</li>
+<li>persistence support</li>
+</ul>
+<hr>
+<h2>Stage 8 — Concurrency &amp; Multithreading</h2>
+<h3>Concepts</h3>
+<p>pthreads, mutexes, atomics, condition variables, rwlocks, thread-local storage.</p>
+<h3>Core Theme</h3>
+<p><strong>Parallelism with Safety</strong></p>
+<h3>Contract Mindset</h3>
+<p><strong>Lock Ordering</strong></p>
+<blockquote>
+<p>Deadlocks are architectural failures.</p>
+</blockquote>
+<h3>Memory Observation</h3>
+<p>Detect races with:</p>
+<pre><code>-fsanitize=thread</code></pre>
+<h3>Observability Mindset</h3>
+<p>Use:</p>
+<ul>
+<li>Helgrind</li>
+<li>perf</li>
+<li>ThreadSanitizer</li>
+</ul>
+<h3>Skills</h3>
+<ol>
+<li>Producer-consumer queues.</li>
+<li>Spurious wakeup handling.</li>
+<li>Thread-safe APIs.</li>
+<li>Lock hierarchies.</li>
+</ol>
+<h3>Code Reading</h3>
+<ul>
+<li>nginx thread pool</li>
+<li>Redis threading model</li>
+</ul>
+<h3>Project</h3>
+<p>Build:</p>
+<ul>
+<li>thread pool</li>
+<li>work-stealing queue</li>
+<li>async task scheduler</li>
+</ul>
+<hr>
+<h2>Stage 9 — Network Programming &amp; Sockets</h2>
+<h3>Concepts</h3>
+<p>TCP/UDP, sockets, epoll, HTTP parsing, TLS, connection pooling.</p>
+<h3>Core Theme</h3>
+<p><strong>Network Reliability</strong></p>
+<h3>Contract Mindset</h3>
+<p><strong>Protocol Invariants</strong></p>
+<blockquote>
+<p>Networks are hostile and unreliable.</p>
+</blockquote>
+<h3>Memory Observation</h3>
+<p>Use:</p>
+<ul>
+<li><code>sendfile</code></li>
+<li>zero-copy techniques</li>
+</ul>
+<h3>Observability Mindset</h3>
+<p>Use:</p>
+<ul>
+<li>tcpdump</li>
+<li>Wireshark</li>
+</ul>
+<h3>Skills</h3>
+<ol>
+<li>Non-blocking sockets.</li>
+<li>Partial read/write handling.</li>
+<li>epoll loops.</li>
+<li>Backpressure handling.</li>
+</ol>
+<h3>Code Reading</h3>
+<ul>
+<li>libuv</li>
+<li>nghttp2</li>
+<li>nginx</li>
+</ul>
+<h3>Project</h3>
+<p>Build:</p>
+<ul>
+<li>HTTP/1.1 server</li>
+<li>epoll event loop</li>
+<li>concurrent connection handling</li>
+</ul>
+<hr>
+<h2>Stage 10 — Embedded Systems &amp; Bare-Metal</h2>
+<h3>Concepts</h3>
+<p>Registers, DMA, interrupts, bootloaders, memory-mapped I/O, cross-compilation.</p>
+<h3>Core Theme</h3>
+<p><strong>Resource Constraints</strong></p>
+<h3>Contract Mindset</h3>
+<p><strong>Hardware Invariants</strong></p>
+<blockquote>
+<p>Hardware can fail or behave asynchronously.</p>
+</blockquote>
+<h3>Memory Observation</h3>
+<p>Use <code>volatile</code> correctly.</p>
+<h3>Observability Mindset</h3>
+<p>Use:</p>
+<ul>
+<li>JTAG</li>
+<li>SWD</li>
+<li>logic analyzers</li>
+</ul>
+<h3>Skills</h3>
+<ol>
+<li>Peripheral drivers.</li>
+<li>Clock configuration.</li>
+<li>Interrupt safety.</li>
+<li>Register mapping.</li>
+</ol>
+<h3>Code Reading</h3>
+<ul>
+<li>Zephyr</li>
+<li>FreeRTOS</li>
+<li>STM32 HAL</li>
+</ul>
+<h3>Project</h3>
+<p>Build:</p>
+<ul>
+<li>timer interrupt LED blinker</li>
+<li>UART driver</li>
+<li>DMA transfer example</li>
+</ul>
+<hr>
+<h2>Stage 11 — Real-Time Systems &amp; Determinism</h2>
+<h3>Concepts</h3>
+<p>RTOS, scheduling, jitter, priority inversion, deadline guarantees.</p>
+<h3>Core Theme</h3>
+<p><strong>Predictable Timing</strong></p>
+<h3>Contract Mindset</h3>
+<p><strong>No Unbounded Delays</strong></p>
+<blockquote>
+<p>Real-time correctness includes timing correctness.</p>
+</blockquote>
+<h3>Memory Observation</h3>
+<p>Use:</p>
+<pre><code>mlock()</code></pre>
+<h3>Observability Mindset</h3>
+<p>Measure:</p>
+<ul>
+<li>latency</li>
+<li>jitter</li>
+<li>scheduling delay</li>
+</ul>
+<p>Tools:</p>
+<pre><code>cyclictest</code></pre>
+<h3>Skills</h3>
+<ol>
+<li>Priority inheritance.</li>
+<li>Lock minimization.</li>
+<li>Deterministic scheduling.</li>
+<li>RT-safe memory usage.</li>
+</ol>
+<h3>Code Reading</h3>
+<ul>
+<li>PREEMPT_RT</li>
+<li>VxWorks concepts</li>
+</ul>
+<h3>Project</h3>
+<p>Build:</p>
+<ul>
+<li>hard real-time PID controller</li>
+<li>deterministic sensor loop</li>
+</ul>
+<hr>
+<h2>Stage 12 — Security Hardening &amp; Vulnerability Analysis</h2>
+<h3>Concepts</h3>
+<p>ASLR, PIE, stack canaries, fuzzing, CVEs, secure coding standards.</p>
+<h3>Core Theme</h3>
+<p><strong>Defense in Depth</strong></p>
+<h3>Contract Mindset</h3>
+<p><strong>Least Privilege</strong></p>
+<blockquote>
+<p>Assume compromise is possible.</p>
+</blockquote>
+<h3>Memory Observation</h3>
+<p>Fuzz continuously using:</p>
+<ul>
+<li>AFL++</li>
+<li>libFuzzer</li>
+</ul>
+<h3>Observability Mindset</h3>
+<p>Run:</p>
+<ul>
+<li>clang-tidy</li>
+<li>cppcheck</li>
+<li>sanitizers</li>
+</ul>
+<h3>Skills</h3>
+<ol>
+<li>Bounds checking.</li>
+<li>Input validation.</li>
+<li>Secure memory wiping.</li>
+<li>Privilege dropping.</li>
+</ol>
+<h3>Code Reading</h3>
+<ul>
+<li>OpenSSL hardening</li>
+<li>Linux kernel mitigations</li>
+</ul>
+<h3>Project</h3>
+<p>Take a vulnerable parser and:</p>
+<ul>
+<li>fuzz it</li>
+<li>harden it</li>
+<li>sandbox it</li>
+<li>eliminate exploitability</li>
+</ul>
+<hr>
+<h2>Stage 13 — Performance Optimization &amp; Profiling</h2>
+<h3>Concepts</h3>
+<p>Caches, SIMD, vectorization, branch prediction, lock-free structures.</p>
+<h3>Core Theme</h3>
+<p><strong>Hardware-Aware Optimization</strong></p>
+<h3>Contract Mindset</h3>
+<p><strong>Benchmark Before Optimizing</strong></p>
+<blockquote>
+<p>Optimization without measurement is superstition.</p>
+</blockquote>
+<h3>Memory Observation</h3>
+<p>Avoid:</p>
+<ul>
+<li>false sharing</li>
+<li>poor locality</li>
+<li>cache thrashing</li>
+</ul>
+<h3>Observability Mindset</h3>
+<p>Use:</p>
+<pre><code>perf stat
+perf record</code></pre>
+<p>Measure:</p>
+<ul>
+<li>IPC</li>
+<li>cache misses</li>
+<li>branch misses</li>
+</ul>
+<h3>Skills</h3>
+<ol>
+<li>SIMD intrinsics.</li>
+<li>Cache alignment.</li>
+<li>Profiling workflows.</li>
+<li>Algorithmic optimization.</li>
+</ol>
+<h3>Code Reading</h3>
+<ul>
+<li>LLVM optimization passes</li>
+<li>Intel Intrinsics Guide</li>
+</ul>
+<h3>Project</h3>
+<p>Build:</p>
+<ul>
+<li>AVX2 matrix multiply</li>
+<li>SIMD hashing benchmark</li>
+<li>cache-aware data structure</li>
+</ul>
+<hr>
+<h1>Final Capstone — Production-Grade Distributed Key-Value Store</h1>
+<h2>Goal</h2>
+<p>Build a fault-tolerant, high-performance distributed key-value database implementing concepts from every stage.</p>
+<hr>
+<h2>Core Features</h2>
+<h3>1. Persistence</h3>
+<ul>
+<li>WAL</li>
+<li>snapshots</li>
+<li>crash recovery</li>
+<li>checksums</li>
+</ul>
+<p>Relevant stages: <strong>Stage 5, Stage 6</strong></p>
+<h3>2. Concurrency</h3>
+<ul>
+<li>thread pool</li>
+<li>lock-free queues</li>
+<li>atomic reference counting</li>
+</ul>
+<p>Relevant stage: <strong>Stage 8</strong></p>
+<h3>3. Networking</h3>
+<ul>
+<li>epoll-based TCP server</li>
+<li>binary protocol</li>
+<li>connection multiplexing</li>
+</ul>
+<p>Relevant stage: <strong>Stage 9</strong></p>
+<h3>4. Replication</h3>
+<ul>
+<li>leader/follower replication</li>
+<li>replication logs</li>
+<li>heartbeat mechanism</li>
+</ul>
+<p>Relevant stages: <strong>Stage 9, Stage 11</strong></p>
+<h3>5. Security</h3>
+<ul>
+<li>TLS</li>
+<li>authentication</li>
+<li>privilege separation</li>
+<li>fuzz testing</li>
+</ul>
+<p>Relevant stage: <strong>Stage 12</strong></p>
+<h3>6. Performance</h3>
+<ul>
+<li>SIMD hashing</li>
+<li>cache-aligned structures</li>
+<li>zero-copy networking</li>
+</ul>
+<p>Relevant stage: <strong>Stage 13</strong></p>
+<h3>7. Reliability</h3>
+<ul>
+<li>graceful shutdown</li>
+<li>corruption recovery</li>
+<li>observability hooks</li>
+<li>structured logging</li>
+</ul>
+<p>Relevant stages: <strong>Stage 4, Stage 6</strong></p>
+<hr>
+<h2>Final Meta-Skills Developed</h2>
+<p>By the end, you will understand:</p>
+<ul>
+<li>how operating systems interact with user programs</li>
+<li>how memory actually behaves</li>
+<li>how concurrency breaks systems</li>
+<li>how protocols fail under load</li>
+<li>how performance emerges from hardware</li>
+<li>how security vulnerabilities are introduced</li>
+<li>how production systems are observed and debugged</li>
+<li>how real systems maintain correctness under chaos</li>
+</ul>
+<p>This is no longer just learning C.</p>
+<p>This is learning:</p>
+<ul>
+<li>systems engineering</li>
+<li>systems architecture</li>
+<li>systems reliability</li>
+<li>production-grade infrastructure design</li>
+</ul>
+  </main>
+</body>
+</html>
